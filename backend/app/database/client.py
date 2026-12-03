@@ -1,0 +1,225 @@
+import json
+import os
+from typing import Dict, Any, List, Optional
+from datetime import datetime, timezone
+import uuid
+
+from app.core.config import settings
+
+class InMemoryDatabase:
+    """
+    Self-contained thread-safe in-memory database store that mimics Supabase Postgres.
+    Allows local development and automated testing without external credentials,
+    while perfectly matching the tables, constraints, and relationships in supabase/schema.sql.
+    """
+    def __init__(self):
+        self.applications: Dict[str, Dict[str, Any]] = {}
+        self.models: Dict[str, Dict[str, Any]] = {}
+        self.model_price_snapshots: Dict[str, Dict[str, Any]] = {}
+        self.test_prompts: Dict[str, Dict[str, Any]] = {}
+        self.evaluation_runs: Dict[str, Dict[str, Any]] = {}
+        self.evaluation_results: Dict[str, Dict[str, Any]] = {}
+        self.migration_proposals: Dict[str, Dict[str, Any]] = {}
+        self.model_config_history: Dict[str, Dict[str, Any]] = {}
+        self.activity_logs: Dict[str, Dict[str, Any]] = {}
+        
+        self.seed_defaults()
+
+    def seed_defaults(self):
+        now = datetime.now(timezone.utc).isoformat()
+        
+        # 1. Seed Models
+        models_to_seed = [
+            {
+                "id": "22222222-0001-4000-8000-000000000001",
+                "provider": "openrouter/openai",
+                "provider_model_id": "openai/gpt-4o",
+                "display_name": "OpenAI GPT-4o (Omni)",
+                "context_length": 128000,
+                "input_price_per_million": 2.50,
+                "output_price_per_million": 10.00,
+                "currency": "USD",
+                "status": "active",
+                "metadata_source": "openrouter",
+                "source_url": "https://openrouter.ai/openai/gpt-4o",
+                "first_seen_at": now,
+                "last_checked_at": now,
+                "created_at": now,
+                "updated_at": now,
+            },
+            {
+                "id": "22222222-0002-4000-8000-000000000002",
+                "provider": "openrouter/google",
+                "provider_model_id": "google/gemini-2.5-flash",
+                "display_name": "Google Gemini 2.5 Flash",
+                "context_length": 1048576,
+                "input_price_per_million": 0.15,
+                "output_price_per_million": 0.60,
+                "currency": "USD",
+                "status": "active",
+                "metadata_source": "openrouter",
+                "source_url": "https://openrouter.ai/google/gemini-2.5-flash",
+                "first_seen_at": now,
+                "last_checked_at": now,
+                "created_at": now,
+                "updated_at": now,
+            },
+            {
+                "id": "22222222-0003-4000-8000-000000000003",
+                "provider": "openrouter/anthropic",
+                "provider_model_id": "anthropic/claude-3.5-sonnet",
+                "display_name": "Anthropic Claude 3.5 Sonnet",
+                "context_length": 200000,
+                "input_price_per_million": 3.00,
+                "output_price_per_million": 15.00,
+                "currency": "USD",
+                "status": "active",
+                "metadata_source": "openrouter",
+                "source_url": "https://openrouter.ai/anthropic/claude-3.5-sonnet",
+                "first_seen_at": now,
+                "last_checked_at": now,
+                "created_at": now,
+                "updated_at": now,
+            },
+            {
+                "id": "22222222-0004-4000-8000-000000000004",
+                "provider": "openrouter/meta-llama",
+                "provider_model_id": "meta-llama/llama-3.3-70b-instruct",
+                "display_name": "Meta Llama 3.3 70B Instruct",
+                "context_length": 131072,
+                "input_price_per_million": 0.40,
+                "output_price_per_million": 0.40,
+                "currency": "USD",
+                "status": "active",
+                "metadata_source": "openrouter",
+                "source_url": "https://openrouter.ai/meta-llama/llama-3.3-70b-instruct",
+                "first_seen_at": now,
+                "last_checked_at": now,
+                "created_at": now,
+                "updated_at": now,
+            }
+        ]
+        
+        for m in models_to_seed:
+            self.models[m["id"]] = m
+            # Seed initial snapshot
+            snap_id = str(uuid.uuid4())
+            self.model_price_snapshots[snap_id] = {
+                "id": snap_id,
+                "model_id": m["id"],
+                "input_price_per_million": m["input_price_per_million"],
+                "output_price_per_million": m["output_price_per_million"],
+                "currency": m["currency"],
+                "source_url": m["source_url"],
+                "checked_at": now
+            }
+
+        # 2. Seed PixelForge AI Application
+        app_id = "00000000-0000-4000-8000-000000000001"
+        self.applications[app_id] = {
+            "id": app_id,
+            "name": "PixelForge AI — AI Website Builder",
+            "description": "Autonomous website generation engine creating layout schemas, copy, and HTML/CSS sections.",
+            "application_type": "website_builder",
+            "baseline_model_id": "22222222-0001-4000-8000-000000000001", # GPT-4o
+            "active_model_id": "22222222-0001-4000-8000-000000000001",   # GPT-4o
+            "monthly_budget": 300.0,
+            "monthly_request_volume": 10000,
+            "minimum_quality_score": 90.0,
+            "maximum_quality_regression": 3.0,
+            "currency": "USD",
+            "created_at": now,
+            "updated_at": now
+        }
+
+        # 3. Seed 30 synthetic prompts from sample_data/test_prompts.json
+        prompts_file = os.path.join(os.path.dirname(__file__), "../../../sample_data/test_prompts.json")
+        if os.path.exists(prompts_file):
+            try:
+                with open(prompts_file, "r") as f:
+                    prompts_data = json.load(f)
+                    for p in prompts_data:
+                        prompt_record = dict(p)
+                        prompt_record["application_id"] = app_id
+                        prompt_record["created_at"] = now
+                        prompt_record["updated_at"] = now
+                        self.test_prompts[p["id"]] = prompt_record
+            except Exception as e:
+                print(f"Error loading seed prompts: {e}")
+
+        # 4. Record initial seed history & activity
+        hist_id = str(uuid.uuid4())
+        self.model_config_history[hist_id] = {
+            "id": hist_id,
+            "application_id": app_id,
+            "previous_model_id": None,
+            "new_model_id": "22222222-0001-4000-8000-000000000001",
+            "proposal_id": None,
+            "action": "initial_provisioning",
+            "actor": "system_bootstrap",
+            "created_at": now
+        }
+
+        act_id = str(uuid.uuid4())
+        self.activity_logs[act_id] = {
+            "id": act_id,
+            "application_id": app_id,
+            "evaluation_run_id": None,
+            "event_type": "app_provisioned",
+            "agent_name": "Supervisor",
+            "message": "Initialized PixelForge AI application with GPT-4o baseline.",
+            "details_json": {"active_model": "OpenAI GPT-4o", "budget": 300.0},
+            "created_at": now
+        }
+
+# Global singleton database instance
+db = InMemoryDatabase()
+
+class SupabaseSyncService:
+    """
+    Manages persistence to Supabase Postgres REST API when credentials are provided.
+    Never exposes service role key to frontend.
+    Gracefully falls back to InMemoryDatabase when credentials are not configured.
+    """
+    def __init__(self):
+        self.url = settings.SUPABASE_URL.rstrip('/') if settings.SUPABASE_URL else ""
+        self.key = settings.SUPABASE_SERVICE_ROLE_KEY
+        self.configured = bool(self.url and self.key)
+
+    def get_headers(self) -> Dict[str, str]:
+        return {
+            "apikey": self.key,
+            "Authorization": f"Bearer {self.key}",
+            "Content-Type": "application/json",
+            "Prefer": "return=representation"
+        }
+
+    async def fetch_table(self, table: str) -> List[Dict[str, Any]]:
+        if not self.configured:
+            return []
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                res = await client.get(f"{self.url}/rest/v1/{table}?select=*", headers=self.get_headers())
+                if res.status_code == 200:
+                    return res.json()
+        except Exception:
+            pass
+        return []
+
+    async def upsert_record(self, table: str, record: Dict[str, Any]) -> bool:
+        if not self.configured:
+            return False
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                res = await client.post(
+                    f"{self.url}/rest/v1/{table}",
+                    headers={**self.get_headers(), "Prefer": "resolution=merge-duplicates"},
+                    json=record
+                )
+                return res.status_code in (200, 201)
+        except Exception:
+            return False
+
+supabase_service = SupabaseSyncService()

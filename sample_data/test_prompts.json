@@ -1,0 +1,302 @@
+[
+  {
+    "id": "11111111-0001-4000-8000-000000000001",
+    "title": "Hero Section Copy for Developer Tool",
+    "category": "Website content generation",
+    "prompt_text": "Write a high-converting hero section for an AI-powered database performance monitoring SaaS named 'QueryPulse'. Include a headline, subheadline, primary CTA text, and 3 key value proposition bullet points.",
+    "expected_outcome": "Compelling headline, clear subheadline addressing developer latency pain, explicit primary CTA, exactly 3 value props.",
+    "evaluation_criteria": "Must include all four sections. Headline must mention query performance or speed. Tone must be technical yet accessible to DevOps engineers.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0002-4000-8000-000000000002",
+    "title": "Responsive Pricing Card Component in HTML/Tailwind",
+    "category": "HTML/CSS or component generation",
+    "prompt_text": "Generate a semantic HTML snippet styled with Tailwind CSS for a 3-tier pricing table ('Starter', 'Growth', 'Enterprise'). Highlight the 'Growth' tier as 'Most Popular'. Return only the clean HTML block with Tailwind classes.",
+    "expected_outcome": "Valid HTML structure containing 3 tiers, responsive flex/grid classes, distinct styling for the popular tier, no markdown wrapper errors.",
+    "evaluation_criteria": "Correct HTML tags, standard Tailwind classes, clear differentiation for Growth plan.",
+    "weight": 1.2,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0003-4000-8000-000000000003",
+    "title": "Debug Broken Next.js Server Action",
+    "category": "Debugging and code correction",
+    "prompt_text": "Identify and fix the bug in this Next.js Server Action:\n```typescript\n'use server';\nexport async function updateProfile(formData: FormData) {\n  const name = formData.get('name');\n  if (!name) return { error: 'Name required' };\n  await db.user.update({ where: { id: session.user.id }, data: { name } });\n  return { success: true };\n}\n```\nSession is undefined in this scope. Provide the explanation and the corrected code using auth headers or an auth helper.",
+    "expected_outcome": "Identifies missing session retrieval and provides secure authenticated server action implementation.",
+    "evaluation_criteria": "Points out undefined session variable, imports or references proper auth session fetch, valid TypeScript.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0004-4000-8000-000000000004",
+    "title": "Structured JSON Layout Specification",
+    "category": "Structured JSON generation",
+    "prompt_text": "Generate a valid JSON object defining the page layout schema for an agency landing page. It must contain keys: 'page_title', 'theme' (object with 'primary_color' and 'font_family'), and 'sections' (array of objects with 'id', 'type', and 'content_config'). Output ONLY raw JSON.",
+    "expected_outcome": "Strictly valid parseable JSON matching the exact schema specified.",
+    "evaluation_criteria": "Must parse with json.loads. Must contain all required keys with correct types. No preamble or trailing commentary.",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0005-4000-8000-000000000005",
+    "title": "Strict Multi-Constraint Formatting",
+    "category": "Instruction following",
+    "prompt_text": "List 5 essential security recommendations for protecting website contact forms against spam bots. Rules:\n1. Number each point 1 to 5.\n2. Exactly 2 sentences per point.\n3. The first word of each point must be an active verb in ALL CAPS.\n4. Do not include introductory or concluding remarks.",
+    "expected_outcome": "5 numbered items, active verb in ALL CAPS starting each, exactly 2 sentences each, zero extra text.",
+    "evaluation_criteria": "Deterministic checks: 5 items, all-caps first word, two sentence counts.",
+    "weight": 1.3,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0006-4000-8000-000000000006",
+    "title": "Executive Summary of Web Vitals Audit",
+    "category": "Summarization",
+    "prompt_text": "Summarize the following Lighthouse audit report into a 3-bullet executive briefing: 'LCP is 4.8s due to an unoptimized 3MB hero PNG image. CLS is 0.28 because web fonts load without font-display: swap and image dimensions are omitted. INP is 420ms caused by heavy hydration JS blocks on the main thread.'",
+    "expected_outcome": "3 concise bullets capturing LCP image size, CLS font/dimension issue, and INP main-thread hydration issue with proposed remediation.",
+    "evaluation_criteria": "Exactly 3 bullets, accurate technical root causes, clear and executive-friendly.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0007-4000-8000-000000000007",
+    "title": "Explain DNS Propagation to Non-Technical Client",
+    "category": "User-facing explanations",
+    "prompt_text": "Explain why a newly launched website is accessible on the client's phone but not yet on their office desktop (DNS caching & TTL). Use a simple real-world analogy (like a post office address book). Keep it polite, reassuring, and under 150 words.",
+    "expected_outcome": "A reassuring explanation with a clear analogy, under 150 words, explaining why different devices update at different speeds.",
+    "evaluation_criteria": "Word count <= 150, contains analogy, empathetic tone, explains TTL/cache without overwhelming jargon.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0008-4000-8000-000000000008",
+    "title": "Bilingual Customer Support - Urdu / Roman Urdu & English",
+    "category": "Urdu/Roman Urdu and English customer-support examples",
+    "prompt_text": "A customer writes: 'Mera website live nahi ho raha, domain connect kiya tha kal sham ko lekin abhi bhi error 404 aa raha hai. Please check karein.'\nRespond in polite Roman Urdu acknowledging their issue, explaining DNS verification steps, and reassuring them, followed by an English summary.",
+    "expected_outcome": "Polite Roman Urdu response addressing DNS propagation and verification, followed by a concise English summary.",
+    "evaluation_criteria": "Accurate Roman Urdu phrasing, polite and helpful tone, clear instructions for domain check, English summary included.",
+    "weight": 1.2,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0009-4000-8000-000000000009",
+    "title": "Features Grid Copy for E-commerce Builder",
+    "category": "Website content generation",
+    "prompt_text": "Generate copy for a 4-item feature grid highlighting 'Instant Checkout', 'Inventory Sync', 'Global CDN', and 'Localized Currencies' for an e-commerce website builder. Provide a title and 25-word description for each.",
+    "expected_outcome": "4 feature items with snappy titles and ~25-word benefit-driven descriptions.",
+    "evaluation_criteria": "All 4 features present, focused on merchant benefits, word counts respected.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0010-4000-8000-000000000010",
+    "title": "Accessible Navigation Bar Component",
+    "category": "HTML/CSS or component generation",
+    "prompt_text": "Write an accessible HTML/CSS navigation bar snippet including ARIA attributes ('aria-expanded', 'aria-label', role='navigation'), a mobile menu toggle button, and keyboard-navigable links.",
+    "expected_outcome": "Accessible semantic HTML with required ARIA attributes and focus styles.",
+    "evaluation_criteria": "Proper semantic nav tag, ARIA attributes present, mobile button included, clear accessibility considerations.",
+    "weight": 1.1,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0011-4000-8000-000000000011",
+    "title": "Fix React Hydration Mismatch",
+    "category": "Debugging and code correction",
+    "prompt_text": "Explain why this React component throws a hydration mismatch error in Next.js SSR and fix it:\n```tsx\nexport default function Footer() {\n  return <footer>Copyright © {new Date().getFullYear()} — Client IP: {window.location.hostname}</footer>;\n}\n```",
+    "expected_outcome": "Identifies that `window` does not exist on server, causing SSR/hydration mismatch. Supplies useEffect/useState or dynamic client-side mount solution.",
+    "evaluation_criteria": "Correctly diagnoses server vs client window mismatch, provides runnable code fix.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0012-4000-8000-000000000012",
+    "title": "Site Navigation Graph in JSON",
+    "category": "Structured JSON generation",
+    "prompt_text": "Output a valid JSON array of navigation items representing a SaaS site structure. Each item must have 'id', 'label', 'path', and optional 'children' array with nested routes. Return only valid JSON without markdown.",
+    "expected_outcome": "Strictly parseable JSON array with nested hierarchical route objects.",
+    "evaluation_criteria": "Valid JSON, contains nested hierarchy, no extraneous text.",
+    "weight": 1.1,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0013-4000-8000-000000000013",
+    "title": "Robots.txt and Sitemap Specification",
+    "category": "Instruction following",
+    "prompt_text": "Create a production robots.txt file that:\n1. Disallows all bots from `/admin/`, `/api/`, and `/drafts/`.\n2. Disallows 'GPTBot' and 'CCBot' completely.\n3. Allows all other legitimate search engines access to everything else.\n4. Points to `https://pixelforge.ai/sitemap.xml`.\nOutput only the text file content.",
+    "expected_outcome": "Standard compliant robots.txt adhering to all 4 directives.",
+    "evaluation_criteria": "Correct robots.txt syntax, disallows admin/api/drafts, blocks GPTBot/CCBot, includes Sitemap line.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0014-4000-8000-000000000014",
+    "title": "Summarize Cookie Consent Legislation",
+    "category": "Summarization",
+    "prompt_text": "Summarize key GDPR and ePrivacy requirements for cookie consent banners into 4 bullet points focusing on opt-in, pre-ticked boxes, granularity, and revocation.",
+    "expected_outcome": "4 clear bullet points covering prior consent, no pre-ticked boxes, category granularity, and easy withdrawal.",
+    "evaluation_criteria": "Covers all four legal requirements concisely and accurately.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0015-4000-8000-000000000015",
+    "title": "Explain SSL/TLS Certificate Expiration",
+    "category": "User-facing explanations",
+    "prompt_text": "A client asks why their website browser shows 'Your connection is not private (NET::ERR_CERT_DATE_INVALID)'. Explain in 2 friendly paragraphs what happened (expired SSL certificate) and how PixelForge automatically renews it within 15 minutes.",
+    "expected_outcome": "Two friendly paragraphs reassuring client, explaining SSL certificate expiration and auto-renewal mechanism.",
+    "evaluation_criteria": "Exactly 2 paragraphs, non-technical explanation, clear reassurance of automated fix.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0016-4000-8000-000000000016",
+    "title": "Urdu E-Commerce Order Support",
+    "category": "Urdu/Roman Urdu and English customer-support examples",
+    "prompt_text": "Customer inquiry (Urdu script or Roman Urdu): 'Mujhe apna payment method change karna hai, kya main JazzCash ya EasyPaisa use kar sakta hoon?'\nProvide a professional response confirming support for Pakistani local payment gateways (JazzCash, EasyPaisa, PayFast) in Roman Urdu and provide step-by-step instructions.",
+    "expected_outcome": "Clear confirmation and steps in Roman Urdu for selecting JazzCash/EasyPaisa in checkout settings.",
+    "evaluation_criteria": "Respectful customer service tone, mentions payment gateways accurately, step-by-step clarity.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0017-4000-8000-000000000017",
+    "title": "FAQ Section Copy for Agency Website",
+    "category": "Website content generation",
+    "prompt_text": "Draft 3 FAQ question-and-answer pairs for a bespoke digital design agency covering project turnaround times, revision policy, and intellectual property ownership.",
+    "expected_outcome": "3 professional Q&A pairs covering timeline, revisions, and full copyright handover upon final payment.",
+    "evaluation_criteria": "3 distinct Q&As, professional agency tone, clear policies.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0018-4000-8000-000000000018",
+    "title": "Hero Section with Glassmorphism Effect",
+    "category": "HTML/CSS or component generation",
+    "prompt_text": "Provide Tailwind CSS classes and HTML for a glassmorphism card component with backdrop-blur, subtle border transparency, and dark background contrast. Output just the HTML snippet.",
+    "expected_outcome": "HTML container with `backdrop-blur-md`, `bg-white/10` or `bg-slate-900/60`, and `border border-white/10`.",
+    "evaluation_criteria": "Correct modern Tailwind classes for glassmorphism, responsive container.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0019-4000-8000-000000000019",
+    "title": "Diagnose CSS Flexbox Overflow Bug",
+    "category": "Debugging and code correction",
+    "prompt_text": "Why does a long text string in a flex child element break out of its container instead of truncating or wrapping when using `display: flex;`? How do you fix it with `min-width: 0;`?",
+    "expected_outcome": "Explains `min-width: auto` default behavior on flex items and demonstrates adding `min-w-0` (or `min-width: 0;`) and `overflow-hidden`/`truncate`.",
+    "evaluation_criteria": "Accurate technical explanation of flexbox spec `min-width: auto`, provides practical fix.",
+    "weight": 1.1,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0020-4000-8000-000000000020",
+    "title": "Theme Design Tokens JSON",
+    "category": "Structured JSON generation",
+    "prompt_text": "Generate a valid JSON object containing design tokens for a dark-mode palette: 'background' (surface, elevated), 'text' (primary, muted), 'accent' (default, hover, focus_ring), and 'radius' (sm, md, lg). Output ONLY JSON.",
+    "expected_outcome": "Strictly valid JSON with hex or hsl color values and rem border-radius values.",
+    "evaluation_criteria": "Parses as JSON, includes all specified token categories, proper nested structure.",
+    "weight": 1.2,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0021-4000-8000-000000000021",
+    "title": "Meta Tags for Open Graph and Twitter Cards",
+    "category": "Instruction following",
+    "prompt_text": "Generate the complete `<head>` HTML metadata tags for social sharing of a blog post titled 'Building Multi-Agent AI on Google Cloud' by PixelForge. Must include og:title, og:description, og:image, twitter:card (summary_large_image), and canonical link.",
+    "expected_outcome": "Valid HTML `<meta>` tags covering Open Graph, Twitter Cards, and canonical link tag.",
+    "evaluation_criteria": "All 5 required tags present, valid HTML attribute syntax.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0022-4000-8000-000000000022",
+    "title": "Synthesize Customer Testimonials into Key Themes",
+    "category": "Summarization",
+    "prompt_text": "Synthesize these three quotes into 2 overarching value themes: 1) 'We launched our store in 30 minutes without writing a single line of CSS.' 2) 'Our mobile checkout conversion jumped 38% immediately.' 3) 'The automated CDN optimization made our site feel instantaneous.'",
+    "expected_outcome": "Two clear themes: Speed of deployment (no-code velocity) and Performance-driven conversion gains.",
+    "evaluation_criteria": "Synthesizes 3 quotes into exactly 2 themes, clear analytical insight.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0023-4000-8000-000000000023",
+    "title": "Explain Headless CMS Architecture",
+    "category": "User-facing explanations",
+    "prompt_text": "Explain what a 'Headless CMS' is to a traditional marketing manager who is used to WordPress. Contrast decoupling of presentation vs content storage in simple terms without sounding dismissive of WordPress.",
+    "expected_outcome": "Clear, respectful explanation showing how content is created once and published across websites, mobile apps, and displays via APIs.",
+    "evaluation_criteria": "Clear analogy, respectful of legacy setups, articulates omnichannel and speed benefits.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0024-4000-8000-000000000024",
+    "title": "Customer Onboarding Guidance in Urdu",
+    "category": "Urdu/Roman Urdu and English customer-support examples",
+    "prompt_text": "Draft a warm onboarding welcome message in Roman Urdu for a new Pakistani store owner using PixelForge AI to launch their apparel brand online. Mention store template selection, uploading products, and connecting custom .pk domain.",
+    "expected_outcome": "Encouraging Roman Urdu welcome email covering template, catalog upload, and PKNIC/.pk domain linking.",
+    "evaluation_criteria": "Warm tone, culturally relevant to Pakistani e-commerce, covers all 3 onboarding milestones.",
+    "weight": 1.1,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0025-4000-8000-000000000025",
+    "title": "Call-to-Action Microcopy Variations",
+    "category": "Website content generation",
+    "prompt_text": "Provide 5 distinct CTA button copy variations for a free trial signup, each targeting a different user psychology (e.g., low friction, curiosity, urgency, value, social proof). Limit each to 4 words or fewer.",
+    "expected_outcome": "5 distinct CTA phrases labeled with their psychological angle, all <= 4 words.",
+    "evaluation_criteria": "5 labeled variations, <= 4 words per button, clearly differentiated psychology.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0026-4000-8000-000000000026",
+    "title": "Breadcrumbs Component with Microdata Schema",
+    "category": "HTML/CSS or component generation",
+    "prompt_text": "Generate an HTML breadcrumb navigation snippet with Schema.org `BreadcrumbList` microdata attributes (`itemscope`, `itemtype`, `itemprop`).",
+    "expected_outcome": "Valid semantic `<nav>` with ordered list and standard schema.org microdata properties.",
+    "evaluation_criteria": "Semantic HTML, valid schema.org microdata syntax, proper item and position tags.",
+    "weight": 1.1,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0027-4000-8000-000000000027",
+    "title": "Fix Broken SQL Migration for Multi-Tenant Query",
+    "category": "Debugging and code correction",
+    "prompt_text": "Identify the critical flaw in this SQL query for a multi-tenant dashboard and fix it:\n```sql\nSELECT * FROM orders \nWHERE status = 'completed' \nOR customer_name ILIKE '%test%'\nAND tenant_id = '123e4567-e89b-12d3-a456-426614174000';\n```",
+    "expected_outcome": "Identifies operator precedence bug: AND has higher precedence than OR, causing tenant leak of completed orders across other tenants. Corrects with parentheses.",
+    "evaluation_criteria": "Explains operator precedence vulnerability (data leak / BOLA), provides properly parenthesized query.",
+    "weight": 1.4,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0028-4000-8000-000000000028",
+    "title": "Website Build Plan Manifest in JSON",
+    "category": "Structured JSON generation",
+    "prompt_text": "Generate a JSON build plan manifest for PixelForge AI with keys: 'project_name', 'target_framework', 'dependencies' (array of strings), 'environment_variables' (array of objects with 'key' and 'required'), and 'deployment_target'. Output ONLY JSON.",
+    "expected_outcome": "Strictly valid JSON manifest structure.",
+    "evaluation_criteria": "Valid JSON, contains all required keys and child structure, no extraneous commentary.",
+    "weight": 1.2,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0029-4000-8000-000000000029",
+    "title": "Step-by-Step Custom Domain Setup Guide",
+    "category": "Instruction following",
+    "prompt_text": "Write a 4-step setup guide for pointing a custom domain to Cloud Run using DNS records. Rules:\n- Step 1: Add custom domain in Google Cloud Console.\n- Step 2: Retrieve CNAME and TXT verification records.\n- Step 3: Enter DNS records at registrar.\n- Step 4: Wait for automated managed SSL certificate provisioning.\nKeep each step to 1 concise sentence.",
+    "expected_outcome": "Exactly 4 steps, each exactly 1 concise sentence, following the requested structure.",
+    "evaluation_criteria": "Strictly 4 steps, exactly 1 sentence per step, accurate Cloud Run domain setup steps.",
+    "weight": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "11111111-0030-4000-8000-000000000030",
+    "title": "Technical Clarification in Roman Urdu",
+    "category": "Urdu/Roman Urdu and English customer-support examples",
+    "prompt_text": "A client asks in Roman Urdu: 'Kya mujhe Cloudflare use karna zaroori hai agar PixelForge already CDN provide kar raha hai?'\nExplain the difference between origin CDN and DNS/DDoS protection at edge in Roman Urdu, concluding with a clear recommendation.",
+    "expected_outcome": "Informative Roman Urdu response explaining the complementary roles of DNS/WAF (Cloudflare) vs PixelForge managed edge caching.",
+    "evaluation_criteria": "Clear technical concepts conveyed in natural Roman Urdu, helpful recommendation.",
+    "weight": 1.1,
+    "enabled": true
+  }
+]
