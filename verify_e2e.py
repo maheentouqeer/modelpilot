@@ -1,14 +1,35 @@
 import sys
+import os
 import json
 import httpx
 
+# Add backend directory to sys.path so app can be imported if needed
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend"))
+
 BASE_URL = "http://127.0.0.1:8000"
 
-def run_workflow_test():
-    print(f"=== ModelPilot Live End-to-End Workflow Verification ===")
-    print(f"Testing against live server at {BASE_URL}\n")
+def get_client():
+    # Try connecting to live server first; fall back to TestClient for isolated test environments
+    try:
+        c = httpx.Client(base_url=BASE_URL, timeout=5.0)
+        r = c.get("/health")
+        if r.status_code == 200:
+            return c, "Live HTTP Server (http://127.0.0.1:8000)"
+        c.close()
+    except Exception:
+        pass
     
-    with httpx.Client(base_url=BASE_URL, timeout=30.0) as client:
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    return c, "In-Process TestClient"
+
+def run_workflow_test():
+    client, transport_type = get_client()
+    print(f"=== ModelPilot Live End-to-End Workflow Verification ===")
+    print(f"Transport: {transport_type}\n")
+    
+    with client:
         # Step 1: Health & API status
         print("[Step 1] Checking /health and /api/status...")
         r = client.get("/health")
