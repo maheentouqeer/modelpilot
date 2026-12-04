@@ -6,13 +6,36 @@ import uuid
 
 from app.core.config import settings
 
+DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../data"))
+DATA_FILE = os.path.join(DATA_DIR, "modelpilot_db.json")
+
+def validate_production_environment():
+    """
+    Enforces strict production database requirements.
+    Raises RuntimeError if APP_ENV=production but Supabase credentials are missing,
+    ensuring production mode cannot silently switch to ephemeral or in-memory storage.
+    """
+    is_prod = (
+        getattr(settings, "APP_ENV", "development").lower() == "production" or
+        os.environ.get("APP_ENV", "").lower() == "production"
+    )
+    if is_prod:
+        has_supabase = bool(settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY)
+        if not has_supabase:
+            raise RuntimeError(
+                "PRODUCTION CONFIGURATION ERROR: Supabase credentials (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY) "
+                "are required when running with APP_ENV=production. Ephemeral in-memory fallback is strictly disallowed in production."
+            )
+
 class InMemoryDatabase:
     """
-    Self-contained thread-safe in-memory database store that mimics Supabase Postgres.
-    Allows local development and automated testing without external credentials,
-    while perfectly matching the tables, constraints, and relationships in supabase/schema.sql.
+    Self-contained thread-safe persistent store that matches Supabase Postgres schema.
+    In development/demo mode, changes are automatically persisted to backend/data/modelpilot_db.json
+    so server restarts and repeated requests do not erase applications, models, evaluations,
+    proposals, or audit trails.
     """
-    def __init__(self):
+    def __init__(self, data_file: str = DATA_FILE):
+        self.data_file = data_file
         self.applications: Dict[str, Dict[str, Any]] = {}
         self.models: Dict[str, Dict[str, Any]] = {}
         self.model_price_snapshots: Dict[str, Dict[str, Any]] = {}
@@ -22,8 +45,57 @@ class InMemoryDatabase:
         self.migration_proposals: Dict[str, Dict[str, Any]] = {}
         self.model_config_history: Dict[str, Dict[str, Any]] = {}
         self.activity_logs: Dict[str, Dict[str, Any]] = {}
-        
-        self.seed_defaults()
+
+        if os.path.exists(self.data_file):
+            try:
+                self.load_from_disk()
+            except Exception as e:
+                print(f"[Database] Notice: failed to load existing database file ({e}), seeding defaults.")
+                self.seed_defaults()
+                self.save_to_disk()
+        else:
+            self.seed_defaults()
+            self.save_to_disk()
+
+    def load_from_disk(self):
+        with open(self.data_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        self.applications = data.get("applications", {})
+        self.models = data.get("models", {})
+        self.model_price_snapshots = data.get("model_price_snapshots", {})
+        self.test_prompts = data.get("test_prompts", {})
+        self.evaluation_runs = data.get("evaluation_runs", {})
+        self.evaluation_results = data.get("evaluation_results", {})
+        self.migration_proposals = data.get("migration_proposals", {})
+        self.model_config_history = data.get("model_config_history", {})
+        self.activity_logs = data.get("activity_logs", {})
+
+        # If empty for any reason, re-seed defaults
+        if not self.applications or not self.models:
+            self.seed_defaults()
+            self.save_to_disk()
+
+    def save_to_disk(self):
+        try:
+            os.makedirs(os.path.dirname(self.data_file), exist_ok=True)
+            payload = {
+                "applications": self.applications,
+                "models": self.models,
+                "model_price_snapshots": self.model_price_snapshots,
+                "test_prompts": self.test_prompts,
+                "evaluation_runs": self.evaluation_runs,
+                "evaluation_results": self.evaluation_results,
+                "migration_proposals": self.migration_proposals,
+                "model_config_history": self.model_config_history,
+                "activity_logs": self.activity_logs,
+                "saved_at": datetime.now(timezone.utc).isoformat()
+            }
+            tmp_file = f"{self.data_file}.tmp"
+            with open(tmp_file, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            os.replace(tmp_file, self.data_file)
+        except Exception as e:
+            print(f"[Database] Warning: could not persist to disk ({e})")
 
     def seed_defaults(self):
         now = datetime.now(timezone.utc).isoformat()
@@ -172,14 +244,14 @@ class InMemoryDatabase:
             "created_at": now
         }
 
-# Global singleton database instance
+# Global database instance
 db = InMemoryDatabase()
 
 class SupabaseSyncService:
     """
     Manages persistence to Supabase Postgres REST API when credentials are provided.
     Never exposes service role key to frontend.
-    Gracefully falls back to InMemoryDatabase when credentials are not configured.
+    Falls back to persistent local storage when credentials are not configured.
     """
     def __init__(self):
         self.url = settings.SUPABASE_URL.rstrip('/') if settings.SUPABASE_URL else ""

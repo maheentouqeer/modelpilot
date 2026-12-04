@@ -53,6 +53,7 @@ async def update_application(application_id: str, update: ApplicationUpdate):
     for k, v in update_data.items():
         a[k] = v
     a["updated_at"] = datetime.now(timezone.utc).isoformat()
+    db.save_to_disk()
     
     b_name = db.models.get(a.get("baseline_model_id"), {}).get("display_name")
     a_name = db.models.get(a.get("active_model_id"), {}).get("display_name")
@@ -86,6 +87,32 @@ async def list_prompts(application_id: str):
 
 @router.post("/applications/{application_id}/evaluations")
 async def trigger_evaluation(application_id: str, request: EvaluationRequest):
+    # Guardrails: candidate count limit
+    if len(request.candidate_model_ids) > settings.MAX_CANDIDATE_MODELS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Candidate model cap exceeded: Maximum {settings.MAX_CANDIDATE_MODELS} candidate models allowed per evaluation run."
+        )
+
+    # Guardrails: prompt limit
+    if request.prompt_ids and len(request.prompt_ids) > settings.MAX_EVAL_PROMPTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Evaluation prompt limit exceeded: Maximum {settings.MAX_EVAL_PROMPTS} prompts allowed per evaluation run."
+        )
+
+    # Guardrails: hourly evaluation rate limit
+    one_hour_ago = datetime.now(timezone.utc).timestamp() - 3600
+    recent_runs = [
+        r for r in db.evaluation_runs.values()
+        if r.get("started_at") and datetime.fromisoformat(r["started_at"]).timestamp() > one_hour_ago
+    ]
+    if len(recent_runs) >= settings.MAX_LIVE_EVALUATIONS_PER_HOUR:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit reached: Maximum {settings.MAX_LIVE_EVALUATIONS_PER_HOUR} evaluations per hour. Please wait before triggering another run."
+        )
+
     try:
         result = await supervisor_coordinator.execute_evaluation_workflow(
             application_id=application_id,
@@ -178,6 +205,11 @@ async def get_activity_log(application_id: str):
 
 @router.post("/applications/{application_id}/chat", response_model=PlaygroundChatResponse)
 async def playground_chat(application_id: str, req: PlaygroundChatRequest):
+    if not req.prompt or not req.prompt.strip():
+        raise HTTPException(status_code=400, detail="Prompt text cannot be empty.")
+    if len(req.prompt) > 4000:
+        raise HTTPException(status_code=400, detail="Prompt exceeds maximum length of 4000 characters.")
+
     app = db.applications.get(application_id)
     if not app:
         raise HTTPException(status_code=404, detail="Application not found")

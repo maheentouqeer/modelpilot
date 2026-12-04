@@ -128,6 +128,7 @@ class WatcherAgent:
                 "created_at": now
             }
 
+        db.save_to_disk()
         return {
             "status": "success",
             "is_live": True,

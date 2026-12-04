@@ -12,6 +12,8 @@ env/
 .coverage
 htmlcov/
 *.log
+backend/data/*.json
+backend/data/
 
 # Node / Frontend
 node_modules/

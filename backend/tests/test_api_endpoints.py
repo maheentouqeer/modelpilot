@@ -66,3 +66,46 @@ def test_activity_log():
     assert res.status_code == 200
     logs = res.json()
     assert isinstance(logs, list)
+
+def test_production_environment_validation_fails_without_supabase(monkeypatch):
+    from app.database.client import validate_production_environment
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    monkeypatch.setattr(settings, "SUPABASE_URL", "")
+    monkeypatch.setattr(settings, "SUPABASE_SERVICE_ROLE_KEY", "")
+
+    with pytest.raises(RuntimeError) as exc_info:
+        validate_production_environment()
+    assert "PRODUCTION CONFIGURATION ERROR" in str(exc_info.value)
+
+def test_database_persistence_across_reloads(tmp_path):
+    from app.database.client import InMemoryDatabase
+    test_db_path = str(tmp_path / "test_modelpilot_db.json")
+
+    # 1. Initialize empty db -> seeds defaults and writes to disk
+    db1 = InMemoryDatabase(data_file=test_db_path)
+    assert len(db1.applications) > 0
+    app_id = list(db1.applications.keys())[0]
+
+    # 2. Mutate state (e.g. change budget)
+    db1.applications[app_id]["monthly_budget"] = 999.0
+    db1.save_to_disk()
+
+    # 3. Initialize fresh db pointing to same file -> verifies state persisted
+    db2 = InMemoryDatabase(data_file=test_db_path)
+    assert db2.applications[app_id]["monthly_budget"] == 999.0
+
+def test_evaluation_candidate_limit_guardrail():
+    apps = client.get("/api/applications").json()
+    app_id = apps[0]["id"]
+    payload = {
+        "candidate_model_ids": [
+            "22222222-0002-4000-8000-000000000002",
+            "22222222-0003-4000-8000-000000000003",
+            "22222222-0004-4000-8000-000000000004" # 3 candidates > MAX_CANDIDATE_MODELS (2)
+        ],
+        "run_mode": "quick"
+    }
+    res = client.post(f"/api/applications/{app_id}/evaluations", json=payload)
+    assert res.status_code in (400, 422)

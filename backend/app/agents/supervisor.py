@@ -313,6 +313,8 @@ class SupervisorCoordinator:
                     f"Generated migration proposal for {cand['display_name']}: {decision_res['decision']}. Projected savings: ${savings if savings else 0.0:,.2f}/mo."
                 )
 
+            db.save_to_disk()
+
             return {
                 "run_id": run_id,
                 "status": "completed",
@@ -327,6 +329,7 @@ class SupervisorCoordinator:
                 application_id, run_id, "evaluation_failed", "Supervisor",
                 f"Evaluation run failed: {str(exc)}"
             )
+            db.save_to_disk()
             raise
 
     def _log_activity(self, app_id: str, run_id: Optional[str], event_type: str, agent_name: str, message: str, details: dict = None):

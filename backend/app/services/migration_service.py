@@ -83,6 +83,8 @@ class MigrationService:
             "created_at": now
         }
 
+        db.save_to_disk()
+
         return {
             "status": "success",
             "message": f"Successfully migrated active model to {new_model_name}",
@@ -117,6 +119,7 @@ class MigrationService:
             "created_at": now
         }
 
+        db.save_to_disk()
         return {"status": "success", "message": "Proposal rejected", "proposal": proposal}
 
     @staticmethod
@@ -189,6 +192,8 @@ class MigrationService:
             "details_json": {"rolled_back_from": current_active, "rolled_back_to": target_model_id, "actor": actor},
             "created_at": now
         }
+
+        db.save_to_disk()
 
         return {
             "status": "success",
