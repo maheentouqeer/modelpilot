@@ -6,7 +6,10 @@ import uuid
 
 from app.core.config import settings
 
-DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../data"))
+DATA_DIR = os.environ.get("DATA_DIR") or (
+    "/tmp/data" if os.environ.get("APP_ENV", "").lower() == "production"
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "../../data"))
+)
 DATA_FILE = os.path.join(DATA_DIR, "modelpilot_db.json")
 
 def validate_production_environment():
@@ -20,7 +23,7 @@ def validate_production_environment():
         os.environ.get("APP_ENV", "").lower() == "production"
     )
     if is_prod:
-        has_supabase = bool(settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY)
+        has_supabase = bool(settings.SUPABASE_URL and (settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY))
         if not has_supabase:
             raise RuntimeError(
                 "PRODUCTION CONFIGURATION ERROR: Supabase credentials (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY) "
@@ -29,10 +32,9 @@ def validate_production_environment():
 
 class InMemoryDatabase:
     """
-    Self-contained thread-safe persistent store that matches Supabase Postgres schema.
-    In development/demo mode, changes are automatically persisted to backend/data/modelpilot_db.json
-    so server restarts and repeated requests do not erase applications, models, evaluations,
-    proposals, or audit trails.
+    Self-contained thread-safe persistent store synchronized with Supabase Postgres.
+    In production mode, all state loads directly from and persists to Supabase Postgres.
+    In development/demo mode, changes are also persisted to backend/data/modelpilot_db.json.
     """
     def __init__(self, data_file: str = DATA_FILE):
         self.data_file = data_file
@@ -46,34 +48,78 @@ class InMemoryDatabase:
         self.model_config_history: Dict[str, Dict[str, Any]] = {}
         self.activity_logs: Dict[str, Dict[str, Any]] = {}
 
-        if os.path.exists(self.data_file):
+        # 1. Attempt to load from Supabase Postgres if configured
+        loaded_from_supabase = False
+        if settings.SUPABASE_URL and (settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY):
             try:
-                self.load_from_disk()
+                loaded_from_supabase = self.load_from_supabase()
+                if loaded_from_supabase:
+                    print("[Database] Successfully loaded persistent state from Supabase Postgres.")
             except Exception as e:
-                print(f"[Database] Notice: failed to load existing database file ({e}), seeding defaults.")
+                print(f"[Database] Notice: failed to load from Supabase ({e})")
+
+        # 2. Fall back to local file if not loaded from Supabase
+        if not loaded_from_supabase:
+            if os.path.exists(self.data_file):
+                try:
+                    self.load_from_disk()
+                except Exception as e:
+                    print(f"[Database] Notice: failed to load existing database file ({e}), seeding defaults.")
+                    self.seed_defaults()
+                    self.save_to_disk()
+            else:
                 self.seed_defaults()
                 self.save_to_disk()
-        else:
-            self.seed_defaults()
-            self.save_to_disk()
 
-    def load_from_disk(self):
-        with open(self.data_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        self.applications = data.get("applications", {})
-        self.models = data.get("models", {})
-        self.model_price_snapshots = data.get("model_price_snapshots", {})
-        self.test_prompts = data.get("test_prompts", {})
-        self.evaluation_runs = data.get("evaluation_runs", {})
-        self.evaluation_results = data.get("evaluation_results", {})
-        self.migration_proposals = data.get("migration_proposals", {})
-        self.model_config_history = data.get("model_config_history", {})
-        self.activity_logs = data.get("activity_logs", {})
+    def get_supabase_headers(self) -> Dict[str, str]:
+        key = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY
+        return {
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "Prefer": "return=representation"
+        }
 
-        # If empty for any reason, re-seed defaults
-        if not self.applications or not self.models:
-            self.seed_defaults()
-            self.save_to_disk()
+    def load_from_supabase(self) -> bool:
+        if not settings.SUPABASE_URL:
+            return False
+        import httpx
+        url = settings.SUPABASE_URL.rstrip('/')
+        headers = self.get_supabase_headers()
+        with httpx.Client(timeout=10.0) as client:
+            tables = [
+                ("applications", self.applications),
+                ("models", self.models),
+                ("model_price_snapshots", self.model_price_snapshots),
+                ("test_prompts", self.test_prompts),
+                ("evaluation_runs", self.evaluation_runs),
+                ("evaluation_results", self.evaluation_results),
+                ("migration_proposals", self.migration_proposals),
+                ("model_config_history", self.model_config_history),
+                ("activity_logs", self.activity_logs),
+            ]
+            for table_name, target_dict in tables:
+                res = client.get(f"{url}/rest/v1/{table_name}?select=*", headers=headers)
+                if res.status_code == 200:
+                    rows = res.json()
+                    for r in rows:
+                        target_dict[r["id"]] = r
+        return bool(self.applications and self.models)
+
+    def sync_to_supabase(self, table: str, record_or_records):
+        if not settings.SUPABASE_URL or not (settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY):
+            return
+        import httpx
+        url = settings.SUPABASE_URL.rstrip('/')
+        headers = {
+            **self.get_supabase_headers(),
+            "Prefer": "resolution=merge-duplicates"
+        }
+        try:
+            with httpx.Client(timeout=10.0) as client:
+                client.post(f"{url}/rest/v1/{table}", headers=headers, json=record_or_records)
+        except Exception as e:
+            print(f"[Database] Supabase sync error on {table}: {e}")
 
     def save_to_disk(self):
         try:
@@ -96,6 +142,25 @@ class InMemoryDatabase:
             os.replace(tmp_file, self.data_file)
         except Exception as e:
             print(f"[Database] Warning: could not persist to disk ({e})")
+
+        # Sync to Supabase in background/inline if credentials are set
+        if settings.SUPABASE_URL and (settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY):
+            try:
+                for table, data in [
+                    ("applications", list(self.applications.values())),
+                    ("models", list(self.models.values())),
+                    ("model_price_snapshots", list(self.model_price_snapshots.values())),
+                    ("test_prompts", list(self.test_prompts.values())),
+                    ("evaluation_runs", list(self.evaluation_runs.values())),
+                    ("evaluation_results", list(self.evaluation_results.values())),
+                    ("migration_proposals", list(self.migration_proposals.values())),
+                    ("model_config_history", list(self.model_config_history.values())),
+                    ("activity_logs", list(self.activity_logs.values())),
+                ]:
+                    if data:
+                        self.sync_to_supabase(table, data)
+            except Exception as e:
+                print(f"[Database] Supabase sync on save: {e}")
 
     def seed_defaults(self):
         now = datetime.now(timezone.utc).isoformat()

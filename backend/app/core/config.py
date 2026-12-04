@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     # Supabase (server-side only)
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_ANON_KEY: str = ""
     
     # OpenRouter
     OPENROUTER_API_KEY: str = ""

@@ -46,7 +46,7 @@ async def health_check():
     """Health check endpoint confirming service status without leaking secrets."""
     has_vertex, vertex_desc = get_vertex_adc_status()
     has_openrouter = bool(settings.OPENROUTER_API_KEY)
-    has_supabase = bool(settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY)
+    has_supabase = bool(settings.SUPABASE_URL and (settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY))
 
     return {
         "status": "healthy",
@@ -67,7 +67,7 @@ async def api_status():
     """Operational status summary for frontend banner and health indicator."""
     has_vertex, vertex_desc = get_vertex_adc_status()
     has_openrouter = bool(settings.OPENROUTER_API_KEY)
-    has_supabase = bool(settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY)
+    has_supabase = bool(settings.SUPABASE_URL and (settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY))
 
     return {
         "backend": "online",
