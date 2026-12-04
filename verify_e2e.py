@@ -6,15 +6,15 @@ import httpx
 # Add backend directory to sys.path so app can be imported if needed
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend"))
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
 
 def get_client():
     # Try connecting to live server first; fall back to TestClient for isolated test environments
     try:
-        c = httpx.Client(base_url=BASE_URL, timeout=5.0)
+        c = httpx.Client(base_url=BASE_URL, timeout=60.0)
         r = c.get("/health")
         if r.status_code == 200:
-            return c, "Live HTTP Server (http://127.0.0.1:8000)"
+            return c, f"Live HTTP Server ({BASE_URL})"
         c.close()
     except Exception:
         pass
@@ -29,7 +29,7 @@ def run_workflow_test():
     print(f"=== ModelPilot Live End-to-End Workflow Verification ===")
     print(f"Transport: {transport_type}\n")
     
-    with client:
+    try:
         # Step 1: Health & API status
         print("[Step 1] Checking /health and /api/status...")
         r = client.get("/health")
@@ -176,6 +176,9 @@ def run_workflow_test():
         for entry in logs[:5]:
             print(f"   [{entry['created_at'][:19]}] [{entry['agent_name']}] {entry['event_type']}: {entry['message']}")
         print()
+
+    finally:
+        client.close()
 
     print("=== All 11 Steps of the End-to-End Workflow Passed Successfully! ===")
 
