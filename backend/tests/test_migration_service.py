@@ -176,3 +176,85 @@ def test_cannot_approve_incomplete_or_failed_eval_run():
 
     with pytest.raises(ValueError, match="Associated evaluation run status is 'failed'"):
         MigrationService.approve_proposal(prop_id_failed)
+
+def test_cannot_approve_more_expensive_candidate():
+    """Verify Claude 3.5 Sonnet case ($6.25/mo more expensive) cannot be approved."""
+    app = list(db.applications.values())[0]
+    prop_id = "test-prop-claude-expensive"
+    db.migration_proposals[prop_id] = {
+        "id": prop_id,
+        "application_id": app["id"],
+        "evaluation_run_id": "test-run-claude",
+        "previous_model_id": app["active_model_id"],
+        "proposed_model_id": "22222222-0003-4000-8000-000000000003", # Claude 3.5 Sonnet
+        "baseline_quality": 93.0,
+        "candidate_quality": 95.0,
+        "quality_delta": 2.0,
+        "estimated_monthly_savings": -6.25,
+        "decision": "stay_on_baseline",
+        "decision_reason": "Candidate is more expensive by $6.25/mo without sufficient justification.",
+        "approval_status": "pending",
+        "created_at": "2026-12-03T12:00:00Z"
+    }
+
+    with pytest.raises(ValueError, match="Deterministic policy decision is 'stay_on_baseline'"):
+        MigrationService.approve_proposal(prop_id)
+
+    # Even if someone forcefully tampered the decision field to 'migrate'
+    db.migration_proposals[prop_id]["decision"] = "migrate"
+    with pytest.raises(ValueError, match="Candidate is more expensive by \\$6.25/mo"):
+        MigrationService.approve_proposal(prop_id)
+
+def test_cannot_approve_excessive_quality_regression():
+    """Verify proposal with 5-point quality regression (exceeding 3.0 max threshold) cannot be approved."""
+    app = list(db.applications.values())[0]
+    app["maximum_quality_regression"] = 3.0
+    prop_id = "test-prop-regression-5pts"
+    db.migration_proposals[prop_id] = {
+        "id": prop_id,
+        "application_id": app["id"],
+        "evaluation_run_id": "test-run-regression",
+        "previous_model_id": app["active_model_id"],
+        "proposed_model_id": "22222222-0002-4000-8000-000000000002",
+        "baseline_quality": 97.0,
+        "candidate_quality": 92.0, # 5.0 points regression, but above 90.0 min quality
+        "quality_delta": -5.0,
+        "estimated_monthly_savings": 250.0,
+        "decision": "stay_on_baseline",
+        "decision_reason": "Quality regression of 5.0 points exceeds maximum allowed threshold of 3.0 points.",
+        "approval_status": "pending",
+        "created_at": "2026-12-03T12:00:00Z"
+    }
+
+    with pytest.raises(ValueError, match="Deterministic policy decision is 'stay_on_baseline'"):
+        MigrationService.approve_proposal(prop_id)
+
+    # Even if tampered to 'migrate'
+    db.migration_proposals[prop_id]["decision"] = "migrate"
+    with pytest.raises(ValueError, match="Quality regression of 5.0 points exceeds maximum allowed threshold of 3.0"):
+        MigrationService.approve_proposal(prop_id)
+
+def test_cannot_approve_candidate_below_min_quality():
+    """Verify candidate below minimum quality bar (< 90.0) cannot be approved."""
+    app = list(db.applications.values())[0]
+    app["minimum_quality_score"] = 90.0
+    prop_id = "test-prop-low-quality"
+    db.migration_proposals[prop_id] = {
+        "id": prop_id,
+        "application_id": app["id"],
+        "evaluation_run_id": "test-run-lowq",
+        "previous_model_id": app["active_model_id"],
+        "proposed_model_id": "22222222-0004-4000-8000-000000000004",
+        "baseline_quality": 92.0,
+        "candidate_quality": 86.5, # Below 90.0
+        "quality_delta": -5.5,
+        "estimated_monthly_savings": 100.0,
+        "decision": "migrate", # Force check independent enforcement
+        "decision_reason": "Low quality",
+        "approval_status": "pending",
+        "created_at": "2026-12-03T12:00:00Z"
+    }
+
+    with pytest.raises(ValueError, match="does not meet configured minimum threshold"):
+        MigrationService.approve_proposal(prop_id)
+

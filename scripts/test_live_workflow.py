@@ -1,7 +1,7 @@
 """
 ModelPilot End-to-End Live Workflow Verification Script
 Tests the full lifecycle on the deployed production services:
-- Backend: https://modelpilot-backend-13176392422.us-central1.run.app
+- Backend: https://modelpilot-backend-23747347333.us-central1.run.app
 - Frontend: https://modelpilot.vercel.app
 - Supabase: https://uhrbxsorkcroivfcwwto.supabase.co
 """
@@ -11,7 +11,7 @@ import time
 import urllib.request
 import urllib.error
 
-BACKEND_URL = "https://modelpilot-backend-13176392422.us-central1.run.app"
+BACKEND_URL = "https://modelpilot-backend-23747347333.us-central1.run.app"
 APP_ID = "00000000-0000-4000-8000-000000000001"
 
 def api_request(endpoint, method="GET", data=None):

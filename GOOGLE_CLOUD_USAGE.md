@@ -7,12 +7,12 @@ This document details how ModelPilot leverages Google Cloud services in its veri
 
 ## 1. Verified Live Production Deployment Overview
 
-- **Google Cloud Project ID**: `gdp-event-uv2r7w` (Verified active DevFest event credit allocation)
+- **Google Cloud Project ID**: `gdp-event-pns4ye` (Verified active DevFest event credit allocation)
 - **Primary Region**: `us-central1`
 - **Cloud Run Service**: `modelpilot-backend`
-- **Live Backend URL**: `https://modelpilot-backend-13176392422.us-central1.run.app`
+- **Live Backend URL**: `https://modelpilot-backend-23747347333.us-central1.run.app`
 - **Frontend URL**: `https://modelpilot.vercel.app`
-- **Dedicated Runtime Service Account**: `modelpilot-runtime@gdp-event-uv2r7w.iam.gserviceaccount.com`
+- **Dedicated Runtime Service Account**: `modelpilot-runner@gdp-event-pns4ye.iam.gserviceaccount.com`
 - **Database Engine**: Supabase Postgres (`ap-south-1`, dedicated project `modelpilot` / `uhrbxsorkcroivfcwwto`)
 
 ---
@@ -42,13 +42,13 @@ ModelPilot uses the official modern **Google GenAI SDK (`google-genai` v2.34)** 
 
 ### Live Verification Evidence from Deployed Cloud Run
 
-When querying `GET https://modelpilot-backend-13176392422.us-central1.run.app/api/status`:
+When querying `GET https://modelpilot-backend-23747347333.us-central1.run.app/api/status`:
 ```json
 {
   "backend": "online",
   "live_mode_available": true,
   "gemini_vertex_available": true,
-  "gemini_vertex_status": "Google Cloud ADC active (Project: gdp-event-uv2r7w)",
+  "gemini_vertex_status": "Google Cloud ADC active (Project: gdp-event-pns4ye)",
   "openrouter_configured": true,
   "openrouter_status": "OpenRouter live API connected",
   "database": "supabase_ready",

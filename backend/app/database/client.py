@@ -121,6 +121,22 @@ class InMemoryDatabase:
         except Exception as e:
             print(f"[Database] Supabase sync error on {table}: {e}")
 
+    def load_from_disk(self) -> bool:
+        if not os.path.exists(self.data_file):
+            return False
+        with open(self.data_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        self.applications = data.get("applications", {})
+        self.models = data.get("models", {})
+        self.model_price_snapshots = data.get("model_price_snapshots", {})
+        self.test_prompts = data.get("test_prompts", {})
+        self.evaluation_runs = data.get("evaluation_runs", {})
+        self.evaluation_results = data.get("evaluation_results", {})
+        self.migration_proposals = data.get("migration_proposals", {})
+        self.model_config_history = data.get("model_config_history", {})
+        self.activity_logs = data.get("activity_logs", {})
+        return True
+
     def save_to_disk(self):
         try:
             os.makedirs(os.path.dirname(self.data_file), exist_ok=True)

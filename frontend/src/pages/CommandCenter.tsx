@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { Application, MigrationProposal, Model } from '../types';
+import { checkMigrationEligibility } from '../utils/policy';
 
 export const CommandCenter: React.FC = () => {
   const { app, refreshApp } = useOutletContext<{ app: Application | null; refreshApp: () => void }>();
@@ -47,7 +48,8 @@ export const CommandCenter: React.FC = () => {
     }
   };
 
-  const latestPendingProposal = proposals.find((p) => p.approval_status === 'pending');
+  const activeProposal = proposals.find((p) => p.approval_status === 'pending') || (proposals.length > 0 ? proposals[0] : null);
+  const eligibility = checkMigrationEligibility(activeProposal, app);
 
   const handleApprove = async (propId: string) => {
     try {
@@ -177,63 +179,123 @@ export const CommandCenter: React.FC = () => {
         </div>
       </div>
 
-      {/* Migration Recommendation Card (if proposal pending) */}
-      {latestPendingProposal && (
-        <div className="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 shadow-xl">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                NEW MIGRATION PROPOSAL READY
-              </div>
-              <h3 className="text-lg font-bold text-white">
-                Recommendation: Migrate to {latestPendingProposal.proposed_model_name}
-              </h3>
-              <p className="text-sm text-slate-300 mt-1 max-w-2xl">
-                {latestPendingProposal.decision_reason}
-              </p>
+      {/* Migration / Policy Decision Card */}
+      {activeProposal && activeProposal.approval_status === 'pending' && (
+        eligibility.isEligible ? (
+          <div className="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 shadow-xl">
+            <div className="flex flex-col md:flex-row items-start justify-between gap-6">
+              <div className="flex-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  MIGRATION CANDIDATE ELIGIBLE
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  Recommendation: Migrate to {activeProposal.proposed_model_name || activeProposal.proposed_model_id}
+                </h3>
+                <p className="text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                  {activeProposal.decision_reason}
+                </p>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
-                <div>
-                  <div className="text-xs text-slate-400">Baseline Score</div>
-                  <div className="text-base font-bold text-white">{latestPendingProposal.baseline_quality} / 100</div>
-                </div>
-                <div>
-                  <div className="text-xs text-slate-400">Candidate Score</div>
-                  <div className="text-base font-bold text-emerald-400">{latestPendingProposal.candidate_quality} / 100</div>
-                </div>
-                <div>
-                  <div className="text-xs text-slate-400">Quality Delta</div>
-                  <div className="text-base font-bold text-cyan-300">
-                    {latestPendingProposal.quality_delta > 0 ? `+${latestPendingProposal.quality_delta}` : latestPendingProposal.quality_delta} pts
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
+                  <div>
+                    <div className="text-xs text-slate-400">Baseline Score</div>
+                    <div className="text-base font-bold text-white">{activeProposal.baseline_quality?.toFixed(1) || '0.0'} / 100</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Candidate Score</div>
+                    <div className="text-base font-bold text-emerald-400">{activeProposal.candidate_quality?.toFixed(1) || '0.0'} / 100</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Quality Delta</div>
+                    <div className="text-base font-bold text-cyan-300">
+                      {activeProposal.quality_delta > 0 ? `+${activeProposal.quality_delta.toFixed(1)}` : activeProposal.quality_delta?.toFixed(1) || '0.0'} pts
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Est. Monthly Savings</div>
+                    <div className="text-base font-bold text-emerald-300">
+                      ${activeProposal.estimated_monthly_savings?.toFixed(2) || '0.00'} / mo
+                    </div>
                   </div>
                 </div>
-                <div>
-                  <div className="text-xs text-slate-400">Est. Monthly Savings</div>
-                  <div className="text-base font-bold text-emerald-300">
-                    ${latestPendingProposal.estimated_monthly_savings?.toFixed(2) || '0.00'} / mo
-                  </div>
-                </div>
               </div>
-            </div>
 
-            <div className="flex flex-col gap-2 min-w-[140px]">
-              <button
-                disabled={actionLoading}
-                onClick={() => handleApprove(latestPendingProposal.id)}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-              >
-                Approve & Migrate
-              </button>
-              <button
-                onClick={() => navigate('/proposals')}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs border border-slate-700 transition-all cursor-pointer text-center"
-              >
-                Inspect Evidence
-              </button>
+              <div className="flex flex-col gap-2 min-w-[160px] w-full md:w-auto">
+                <button
+                  disabled={actionLoading}
+                  onClick={() => handleApprove(activeProposal.id)}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all cursor-pointer text-center"
+                >
+                  Approve & Migrate
+                </button>
+                <button
+                  onClick={() => navigate('/proposals')}
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs border border-slate-700 transition-all cursor-pointer text-center"
+                >
+                  Inspect Evidence
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-900 border border-amber-500/30 rounded-2xl p-6 shadow-xl">
+            <div className="flex flex-col md:flex-row items-start justify-between gap-6">
+              <div className="flex-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-2">
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  POLICY VERDICT: STAY ON CURRENT MODEL
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  Stay on Current Model: {activeProposal.previous_model_name || 'Baseline Model'}
+                </h3>
+                <div className="mt-2 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                  <div className="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-0.5">
+                    Policy Enforcement Reason
+                  </div>
+                  <p className="text-sm text-slate-200">
+                    {activeProposal.decision_reason || eligibility.blockReason}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 bg-slate-950/50 p-4 rounded-xl border border-slate-800">
+                  <div>
+                    <div className="text-xs text-slate-400">Baseline Score</div>
+                    <div className="text-base font-bold text-white">{activeProposal.baseline_quality?.toFixed(1) || '0.0'} / 100</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Candidate Score</div>
+                    <div className={`text-base font-bold ${activeProposal.candidate_quality < (app?.minimum_quality_score ?? 90.0) ? 'text-rose-400' : 'text-slate-200'}`}>
+                      {activeProposal.candidate_quality?.toFixed(1) || '0.0'} / 100
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Quality Delta</div>
+                    <div className={`text-base font-bold ${activeProposal.quality_delta < 0 ? 'text-amber-400' : 'text-cyan-300'}`}>
+                      {activeProposal.quality_delta > 0 ? `+${activeProposal.quality_delta.toFixed(1)}` : activeProposal.quality_delta?.toFixed(1) || '0.0'} pts
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Cost Impact</div>
+                    <div className={`text-base font-bold ${(activeProposal.estimated_monthly_savings ?? 0) < 0 ? 'text-rose-400' : 'text-slate-300'}`}>
+                      {(activeProposal.estimated_monthly_savings ?? 0) < 0
+                        ? `-$${Math.abs(activeProposal.estimated_monthly_savings!).toFixed(2)} / mo`
+                        : `$${activeProposal.estimated_monthly_savings?.toFixed(2) || '0.00'} / mo`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 min-w-[160px] w-full md:w-auto">
+                <button
+                  onClick={() => navigate('/proposals')}
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition-all cursor-pointer text-center"
+                >
+                  Inspect Evaluation Evidence &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        )
       )}
 
       {/* Rollback & Configuration Control Section */}

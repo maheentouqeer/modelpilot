@@ -1,6 +1,10 @@
 import { Application, Model, TestPrompt, EvaluationRun, EvaluationResultDetail, MigrationProposal, ActivityLog, ChatResponse } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+const LIVE_BACKEND_URL = 'https://modelpilot-backend-23747347333.us-central1.run.app';
+const rawApiBase = import.meta.env.VITE_API_BASE_URL;
+const API_BASE = (!rawApiBase || rawApiBase.includes('13176392422') || (rawApiBase.includes('localhost') && import.meta.env.PROD) || (rawApiBase.includes('127.0.0.1') && import.meta.env.PROD))
+  ? LIVE_BACKEND_URL
+  : rawApiBase;
 
 async function fetchJson<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${endpoint}`, {

@@ -15,11 +15,14 @@ class MigrationService:
         if not proposal:
             raise ValueError(f"Proposal {proposal_id} not found")
 
-        if proposal["approval_status"] == "approved":
+        if proposal.get("approval_status") == "approved":
             return {"status": "already_approved", "proposal": proposal}
 
-        if proposal["approval_status"] == "rejected":
-            raise ValueError("Cannot approve a previously rejected proposal")
+        if proposal.get("approval_status") != "pending":
+            raise ValueError(
+                f"Cannot approve proposal with status '{proposal.get('approval_status')}'. "
+                "Only pending proposals can be approved."
+            )
 
         # Deterministic Safety Policy: Check decision eligibility
         if proposal.get("decision") != "migrate":
@@ -42,6 +45,52 @@ class MigrationService:
         app = db.applications.get(app_id)
         if not app:
             raise ValueError(f"Application {app_id} not found")
+
+        # Independent threshold validation
+        min_quality = app.get("minimum_quality_score", 90.0)
+        max_regression = app.get("maximum_quality_regression", 3.0)
+        cand_quality = proposal.get("candidate_quality", 0.0)
+        base_quality = proposal.get("baseline_quality", 0.0)
+        regression = round(base_quality - cand_quality, 2)
+        savings = proposal.get("estimated_monthly_savings")
+        quality_delta = proposal.get("quality_delta", round(cand_quality - base_quality, 2))
+
+        if cand_quality < min_quality:
+            raise ValueError(
+                f"Cannot approve migration: Candidate quality score ({cand_quality}/100) does not meet "
+                f"configured minimum threshold ({min_quality}/100)."
+            )
+
+        if regression > max_regression:
+            raise ValueError(
+                f"Cannot approve migration: Quality regression of {regression} points exceeds "
+                f"maximum allowed threshold of {max_regression} points."
+            )
+
+        if savings is None:
+            raise ValueError(
+                "Cannot approve migration: Pricing and token usage data are unmeasured or incomplete."
+            )
+
+        if savings < 0:
+            raise ValueError(
+                f"Cannot approve migration: Candidate is more expensive by ${abs(savings):,.2f}/mo. "
+                "Migration policy forbids approving proposals that increase operating costs."
+            )
+
+        if savings == 0 and quality_delta <= 0:
+            raise ValueError(
+                "Cannot approve migration: Candidate provides no cost savings and no quality improvement."
+            )
+
+        # Proposed model pricing verification
+        proposed_model_id = proposal["proposed_model_id"]
+        proposed_model = db.models.get(proposed_model_id)
+        if proposed_model:
+            if proposed_model.get("input_price_per_million") is None or proposed_model.get("output_price_per_million") is None:
+                raise ValueError(
+                    f"Cannot approve migration: Proposed model '{proposed_model_id}' lacks verified token pricing."
+                )
 
         now = datetime.now(timezone.utc).isoformat()
         prev_active_model = app.get("active_model_id")
